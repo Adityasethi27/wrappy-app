@@ -8,32 +8,38 @@
 <style>
 :root{color-scheme:light}*{box-sizing:border-box;margin:0}body{background:#FFF2EC;color:#2F371F;font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:32px 20px 60px}
 main{max-width:560px;margin:auto}h1{font-size:30px;line-height:1.2;letter-spacing:-.6px;margin-bottom:12px}h2{font-size:20px;margin:30px 0 8px}p,li{color:#565D45}ul,ol{padding-left:22px}li{margin:5px 0}
-form{background:#fff;border-radius:22px;padding:22px;display:grid;gap:14px;margin-top:14px}label{display:grid;gap:5px;font-size:15px}input[type=email],input[type=password]{font:inherit;border:1.5px solid #DCCFC6;border-radius:14px;padding:12px 14px;width:100%}
+form{background:#fff;border-radius:22px;padding:22px;display:grid;gap:14px;margin-top:14px}label{display:grid;gap:5px;font-size:15px}input:not([type=checkbox]){font:inherit;border:1.5px solid #DCCFC6;border-radius:14px;padding:12px 14px;width:100%}
 .c{display:flex;gap:12px;align-items:flex-start}.c input{width:22px;height:22px;margin-top:2px;flex:none}button{font:inherit;font-weight:600;border:0;border-radius:99px;padding:15px;background:#A92415;color:#fff;cursor:pointer}button:disabled{opacity:.45}
-#m{font-weight:600}.bad{color:#A92415}.good{color:#46600B}
+.m{font-weight:600}[hidden]{display:none!important}.bad{color:#A92415}.good{color:#46600B}
 </style>
 </head>
 <body><main>
 <h1>Delete your Wrappy account</h1>
 <p>Wrappy is made by PixelFig. You can delete your account in the app or on this page.</p>
 <h2>In the app</h2>
-<ol><li>Open the <b>You</b> tab and tap your email address or phone number.</li><li>Tap <b>Delete my account</b> and confirm.</li></ol>
+<ol><li>Open the <b>You</b> tab and tap your email address.</li><li>Tap <b>Delete my account</b> and confirm.</li></ol>
 <h2>On this page</h2>
-<form id="f"><label>Email<input id="e" type="email" autocomplete="username" required></label><label>Password<input id="p" type="password" autocomplete="current-password" required></label>
-<label class="c"><input id="c" type="checkbox" required><span>I understand this can't be undone</span></label><button>Delete my account</button><p id="m" role="alert"></p></form>
+<form id="f"><label>Email on your account<input id="e" type="email" autocomplete="username" required></label><button>Email me a code</button><p id="m1" class="m" role="alert"></p></form>
+<form id="g" hidden><p id="sent"></p><label>Code from the email<input id="c" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" required></label>
+<label class="c"><input id="ok" type="checkbox" required><span>I understand this can't be undone</span></label><button>Delete my account</button><p id="m2" class="m" role="alert"></p></form>
 <h2>What gets deleted</h2>
 <ul><li>Your login and email address</li><li>Your saved answers, allergies, scans, food log, pantry, lists and family profiles</li><li>Anything you shared for research</li></ul>
 <p style="margin-top:10px">This happens straight away. Our database provider's backups can hold a copy for a short time before they're replaced. Data on your phone stays until you use <b>Delete everything</b> in the You tab or remove the app. A Plus subscription is separate: cancel it in Google Play.</p>
-<h2>Can't log in?</h2>
-<p><b>Signed up with Google or a phone number?</b> Use the steps in the app above, or email us from your Google address or with your number.</p><p>Use <b>Forgot your password?</b> in the app, or email <a href="mailto:pixelfig007@gmail.com">pixelfig007@gmail.com</a> from the address on your account and we'll delete it for you.</p>
+<h2>Need help?</h2>
+<p>This works for Google logins too: use your Google email address. No code? Check your spam folder, or email <a href="mailto:pixelfig007@gmail.com">pixelfig007@gmail.com</a> from the address on your account and we'll delete it for you.</p>
 </main>
 <script>
 const U="https://ihhfwfbolsxqjnfyxscy.supabase.co",K="sb_publishable_IAP5ypZ3Ef_C0dmvce8RhA_AkZYYs0w",$=(i)=>document.getElementById(i);
-$("f").onsubmit=async(ev)=>{ev.preventDefault();const b=ev.target.querySelector("button"),m=$("m");b.disabled=true;m.className="";m.textContent="One moment";
-  const post=(p,d,t)=>fetch(U+p,{method:"POST",headers:{apikey:K,"Content-Type":"application/json",...(t&&{Authorization:"Bearer "+t})},body:JSON.stringify(d)});
-  try{const r=await post("/auth/v1/token?grant_type=password",{email:$("e").value.trim().toLowerCase(),password:$("p").value});
-    if(!r.ok){m.className="bad";m.textContent=r.status===400?"That email and password don't match":"Something went wrong. Try again";b.disabled=false;return}
-    const d=await post("/rest/v1/rpc/delete_my_account",{},(await r.json()).access_token);if(!d.ok)throw 0;
-    ev.target.reset();m.className="good";m.textContent="Your account is deleted"}
-  catch{m.className="bad";m.textContent="That didn't work. Try again, or email us";b.disabled=false}};
+const post=(p,d,t)=>fetch(U+p,{method:"POST",headers:{apikey:K,"Content-Type":"application/json",...(t&&{Authorization:"Bearer "+t})},body:JSON.stringify(d)});
+const say=(m,text,how="")=>{m=$(m);m.className="m "+how;m.textContent=text},mail=()=>$("e").value.trim().toLowerCase();
+const work=(form,m,job)=>{$(form).onsubmit=async(ev)=>{ev.preventDefault();const b=ev.target.querySelector("button");b.disabled=true;say(m,"One moment");try{await job()}catch{say(m,"That didn't work. Try again, or email us","bad")}b.disabled=false}};
+work("f","m1",async()=>{const r=await post("/auth/v1/otp",{email:mail(),create_user:false});
+  if(r.status===429){say("m1","Too many tries. Wait a minute and try again","bad");return}if(r.status>=500)throw 0;
+  // The same words whether or not there's an account, so this page can't be used to look people up.
+  $("sent").textContent="If "+mail()+" has an account, we've sent it a code. It can take a minute.";say("m1","");$("g").hidden=false;$("c").focus()});
+work("g","m2",async()=>{const r=await post("/auth/v1/verify",{type:"email",email:mail(),token:$("c").value.replace(/\D/g,"")});
+  if(r.status===429){say("m2","Too many tries. Wait a minute and try again","bad");return}
+  if(!r.ok){if(r.status>=500)throw 0;say("m2","That code is wrong or too old. Ask for a new one","bad");return}
+  const d=await post("/rest/v1/rpc/delete_my_account",{},(await r.json()).access_token);if(!d.ok)throw 0;
+  $("f").hidden=true;$("g").reset();$("g").querySelectorAll("label,button,#sent").forEach((x)=>x.hidden=true);say("m2","Your account is deleted","good")});
 </script></body></html>
