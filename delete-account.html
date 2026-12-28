@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://ihhfwfbolsxqjnfyxscy.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src https://ihhfwfbolsxqjnfyxscy.supabase.co https://challenges.cloudflare.com; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Delete your Wrappy account</title>
 <style>
@@ -19,21 +19,25 @@ form{background:#fff;border-radius:22px;padding:22px;display:grid;gap:14px;margi
 <h2>In the app</h2>
 <ol><li>Open the <b>You</b> tab and tap your email address.</li><li>Tap <b>Delete my account</b> and confirm.</li></ol>
 <h2>On this page</h2>
-<form id="f"><label>Email on your account<input id="e" type="email" autocomplete="username" required></label><button>Email me a code</button><p id="m1" class="m" role="alert"></p></form>
+<form id="f"><label>Email on your account<input id="e" type="email" autocomplete="username" required></label><div id="w"></div><button>Email me a code</button><p id="m1" class="m" role="alert"></p></form>
 <form id="g" hidden><p id="sent"></p><label>Code from the email<input id="c" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" required></label>
 <label class="c"><input id="ok" type="checkbox" required><span>I understand this can't be undone</span></label><button>Delete my account</button><p id="m2" class="m" role="alert"></p></form>
 <h2>What gets deleted</h2>
 <ul><li>Your login and email address</li><li>Your saved answers, allergies, scans, food log, pantry, lists and family profiles</li><li>Anything you shared for research</li></ul>
-<p style="margin-top:10px">This happens straight away. Our database provider's backups can hold a copy for a short time before they're replaced. Data on your phone stays until you use <b>Delete everything</b> in the You tab or remove the app. A Plus subscription is separate: cancel it in Google Play.</p>
+<p style="margin-top:10px">This happens straight away. Backups, ours and our database provider's, can hold a copy for about two weeks before they're replaced. Data on your phone stays until you use <b>Delete everything</b> in the You tab or remove the app. A Plus subscription is separate: cancel it in Google Play.</p>
 <h2>Need help?</h2>
 <p>This works for Google logins too: use your Google email address. No code? Check your spam folder, or email <a href="mailto:pixelfig007@gmail.com">pixelfig007@gmail.com</a> from the address on your account and we'll delete it for you.</p>
 </main>
 <script>
 const U="https://ihhfwfbolsxqjnfyxscy.supabase.co",K="sb_publishable_IAP5ypZ3Ef_C0dmvce8RhA_AkZYYs0w",$=(i)=>document.getElementById(i);
+const SITEKEY="";          // the same as in check.html, once robots are kept out (docs/ACCOUNTS.md)
+let human=null;window.start=()=>turnstile.render("#w",{sitekey:SITEKEY,callback:(t)=>{human=t},"expired-callback":()=>{human=null}});
+if(SITEKEY){const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=start";document.head.append(s)}
 const post=(p,d,t)=>fetch(U+p,{method:"POST",headers:{apikey:K,"Content-Type":"application/json",...(t&&{Authorization:"Bearer "+t})},body:JSON.stringify(d)});
 const say=(m,text,how="")=>{m=$(m);m.className="m "+how;m.textContent=text},mail=()=>$("e").value.trim().toLowerCase();
 const work=(form,m,job)=>{$(form).onsubmit=async(ev)=>{ev.preventDefault();const b=ev.target.querySelector("button");b.disabled=true;say(m,"One moment");try{await job()}catch{say(m,"That didn't work. Try again, or email us","bad")}b.disabled=false}};
-work("f","m1",async()=>{const r=await post("/auth/v1/otp",{email:mail(),create_user:false});
+work("f","m1",async()=>{if(SITEKEY&&!human){say("m1","Tick the box first","bad");return}
+  const r=await post("/auth/v1/otp",{email:mail(),create_user:false,...(human&&{gotrue_meta_security:{captcha_token:human}})});if(SITEKEY){human=null;turnstile.reset("#w")}
   if(r.status===429){say("m1","Too many tries. Wait a minute and try again","bad");return}if(r.status>=500)throw 0;
   // The same words whether or not there's an account, so this page can't be used to look people up.
   $("sent").textContent="If "+mail()+" has an account, we've sent it a code. It can take a minute.";say("m1","");$("g").hidden=false;$("c").focus()});
